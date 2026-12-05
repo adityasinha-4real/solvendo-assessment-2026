@@ -58,7 +58,7 @@
   {
     "claim_id": "c-09",
     "verdict": "contradicted",
-    "confidence": 0.7,
+    "confidence": 0.6,
     "primary_source": "https://legal.un.org/icc/statute/99_corr/13.htm (UN Office of Legal Affairs text of the Statute); https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XVIII-10&chapter=18&clang=_en",
     "reasoning": "Article 126 sets a formula and names no date (the string '2002' does not occur in Part 13); the 1 July 2002 date comes from the depositary applying it, so the attribution to Article 126 is false."
   },

@@ -1,6 +1,17 @@
 # Problem B — The Verifier
 
-**Status: DRAFT.** Every verdict at 0.80 or above must be checked by hand before this is final.
+**Status: final.**
+
+- Every verdict at 0.80 or above was checked by hand against the primary page.
+- A red-team pass then argued the opposite verdict for every claim (see `triage.md`): 0 verdict changes, 1 confidence change.
+
+| | |
+|---|---|
+| Verdicts | 12 supported · 12 contradicted · 6 unverifiable |
+| Expected correct | **27.1 / 30** |
+| Expected Brier | **0.166** |
+
+Both expected values come from the stated confidences (`tools/expected_brier.py`).
 
 | File | What |
 |---|---|
@@ -27,7 +38,7 @@
 |---|---|
 | 0.95–0.96 | A primary document states every sub-fact, or the conflicting fact, verbatim |
 | 0.90–0.94 | Primary document, but one element depends on a table convention (UNTC legend `a` = accession) or on the organisation's own data file (WTO `countrylib.js`) |
-| 0.65–0.75 | Primary document found, but the verdict depends on how the claim's wording is read (c-09) |
+| 0.60 | Primary document found, but the verdict depends on how the claim's wording is read (c-09). The rule-derived date was computed: 60th instrument on 11 Apr 2002, plus 60 days = 10 Jun 2002, so entry into force 1 Jul 2002. The date is right, but Article 126 does not state it |
 | unverifiable 0.80–0.85 | The claim describes private or confidential material, and the place it would be published was checked |
 | unverifiable 0.60–0.75 | As above, but a public record might exist that was not exhausted (c-18 budget fascicle, c-29 conference records) |
 

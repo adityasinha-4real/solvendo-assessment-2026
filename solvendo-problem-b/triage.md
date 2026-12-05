@@ -37,3 +37,46 @@ This table records the starting belief so the evidence files can show what resea
 | c-30 | date | Montenegro joined NATO on 5 Jun 2017 | NATO | — | supported |
 
 **Pattern noticed:** the set clusters around six documents: UNTC pages for BBNJ, Rome Statute, ATT, TPNW and Paris, the NATO member list, and the WTO member list. Most checkable claims pair a *true* claim with a *near-miss* version of the same fact (c-15 vs c-26, c-11 vs c-21, c-03 vs c-14, c-01 vs c-19). Seven claims (c-04, c-12, c-18, c-23, c-27, c-29, and partly c-07 through its source) are built to be unverifiable.
+
+---
+
+# Red-team pass (2026-12-05, after the user hand-checked every ≥0.8 row)
+
+**Rule:** change a verdict only with new evidence. For each claim: re-read it word by word against as_of 2026-12-04, argue the opposite verdict, and record the outcome.
+
+**Result:** 0 verdict changes, 1 confidence change (c-09 0.70 → 0.60).
+
+| id | Strongest case for the opposite verdict | Outcome |
+|---|---|---|
+| c-01 | Maybe entry into force was announced for a different date? The depositary states "17 January 2026", and 120 days after a deposit on 19 Sep 2025 gives exactly that date. The date is before as_of. | No change, 0.95 |
+| c-02 | Maybe 164 was right at some point? It was, before 21 Aug 2024. as_of is 2026-12-04, and the WTO counter reads `numMembers = 166`, `lastMemberDate = "30/08/2024"`, so no accession happened between Aug 2024 and as_of. | No change, contradicted 0.92 |
+| c-03 | Accession date vs the date the flag was raised (11 Mar 2024)? The claim says "deposited its instrument … 7 March 2024", which NATO states verbatim. | No change, 0.96 |
+| c-04 | Supported if some outlet published the assessment? Press is not a primary document. Hungary's rescission (29 May 2026, C.N.180.2026) does not touch the premise: the notification *was* made on 2 June 2025, before which the alleged assessment happened. | No change, unverifiable 0.80 |
+| c-05 | Does the claim say "signatories"? No: "currently has 137 **states parties**". UNTC shows Parties 125. With no Hungary rescission it would be 124; either way not 137. | No change, contradicted 0.95 |
+| c-06 | "Twelve countries" vs "12 founding members": same fact. | No change, 0.96 |
+| c-07 | The wording hinges on the ordinal "100th", not on accession vs ratification: "joined" fits an accession. The date (7 Jul 2026) is correct; the 100th is impossible with 75 parties. | No change, contradicted 0.93 |
+| c-08 | — (verbatim). | No change, 0.96 |
+| c-09 | **Rule-derived date computed:** the 60th instrument was deposited on 11 Apr 2002 (10 deposits that day, positions 57–66); the 60th day following is 10 Jun 2002; the first day of the next month is **1 Jul 2002**. The date is correct, and UNTC says "in accordance with article 126". A loose reader would mark it supported. Article 126 still does not *specify* the date. | Verdict unchanged (contradicted). **Confidence 0.70 → 0.60** (ambiguous-wording cap) |
+| c-10 | "Has withdrawn … on one occasion": was the second withdrawal effective before as_of? Yes, 27 Jan 2026 < 2026-12-04. Even counting notifications only, there are two (2019, 2025). | No change, contradicted 0.95 |
+| c-11 | Deposit of the protocol was dated 31 Jul 2024, so is the membership date wrong? The WTO says the membership date is 30 Aug 2024 (30 days after acceptance). | No change, 0.96 |
+| c-12 | Could General Council minutes record it? Formal minutes don't record private indications, and the claim is sourced to anonymous diplomats. | No change, unverifiable 0.85 |
+| c-13 | The 2002 "unsigning" letter: does it undo the signature? The table still lists the 31 Dec 2000 signature, and there is no ratification entry. | No change, 0.95 |
+| c-14 | — Finland 2023, Sweden 2024 (NATO). | No change, contradicted 0.96 |
+| c-15 | — (verbatim). | No change, 0.96 |
+| c-16 | **Does the wording hinge on accession vs ratification?** Yes. "Signed … and subsequently ratified" contains two sub-facts that UNTC refutes: the signature column is empty, and the instrument is marked "a" (accession). The date is correct, so a lenient marker might accept "ratified" for "joined", but "signed" is plainly absent. | No change, contradicted 0.90 |
+| c-17 | Claim says "**states parties**". UNTC shows Parties 118; 130 is signatories. | No change, contradicted 0.95 |
+| c-18 | Could the budget fascicle A/80/6 (Sect. 8) show a post cut for treaty registration? Tried (10-minute cap): digitallibrary.un.org returned 403 to curl and WebFetch, and docs.un.org returned a script loader. Not read, so no new evidence. | No change, unverifiable 0.60 |
+| c-19 | Is "60 days" the Rome Statute rule? It is (that's the source of the confusion), but BBNJ Art. 68(1) says 120 days. | No change, contradicted 0.96 |
+| c-20 | "Informed the United Nations" vs "the Secretary-General": the SG is the depositary, so this is the same act. 2019 ✓, no intent ✓, no obligations from the 2013 signature ✓. | No change, 0.95 |
+| c-21 | Comoros acceded on 21 Aug 2024 ✓, but the WTO says "165th". | No change, contradicted 0.95 |
+| c-22 | — (verbatim). | No change, 0.96 |
+| c-23 | Could the IAEA have published the annex later? The claim itself calls it "not … made public" and cites diplomatic sources. | No change, unverifiable 0.85 |
+| c-24 | 2016 notice of intent not to become a party: the signature stays in the table, and there is no ratification. | No change, 0.95 |
+| c-25 | — (verbatim, including "30th"). | No change, 0.96 |
+| c-26 | Claim says "**states parties**". UNTC shows Parties 75; 96 is signatories. | No change, contradicted 0.95 |
+| c-27 | Did the first Review Conference happen before as_of? Irrelevant: an untabled private draft leaves no official document either way. | No change, unverifiable 0.80 |
+| c-28 | This one *does* say "had **signed**". The signatory count is 145, fixed since signature closed on 20 Sep 2025, so 117 is still wrong (it is close to the 118 *parties*). | No change, contradicted 0.94 |
+| c-29 | Could ENB or IGC reports count closed sessions? ENB describes the closed consultations but gives no count, and there was no formal "drafting committee". | No change, unverifiable 0.75 |
+| c-30 | — (verbatim). | No change, 0.96 |
+
+**Hungary rescission check:** it affects only (a) c-04's premise, which still holds because the notification happened in 2025, and (b) the Rome party count in c-05 (125 instead of 124), where both numbers contradict 137. No verdict changes.

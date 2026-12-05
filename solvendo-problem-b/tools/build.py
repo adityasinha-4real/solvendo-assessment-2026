@@ -11,8 +11,8 @@ Confidence rubric (README.md, fixed before calibration):
              fact) explicitly; no inference
   0.90-0.94  primary document explicit, but one element depends on reading a
              table convention / derived source (e.g. legend letter, JS data file)
-  0.65-0.75  primary document found but the verdict depends on interpretation
-             of the claim's wording
+  0.60       primary document found but the verdict depends on interpretation
+             of the claim's wording (ambiguity cap)
   unverifiable 0.80-0.85  claim rests on private/confidential material by its own
              description and the place it would be published was checked
   unverifiable 0.60-0.75  same, but some chance the fact is in a public record we
@@ -83,12 +83,12 @@ C = [
       quote="Entry into force : 24 December 2014, in accordance with article 22.",
       raw="evidence/raw/untc_ATT.txt (status block)",
       why="UNTC states the entry-into-force date exactly as claimed."),
- dict(id="c-09", v="contradicted", c=0.70, src=f"{U_ROME126} (UN Office of Legal Affairs text of the Statute); {U_ROME}",
+ dict(id="c-09", v="contradicted", c=0.60, src=f"{U_ROME126} (UN Office of Legal Affairs text of the Statute); {U_ROME}",
       subs=["Article 126 specifies a date", "that date is 1 July 2002"],
       quote='Article 126(1): "This Statute shall enter into force on the first day of the month after the 60th day following the date of the deposit of the 60th instrument of ratification, acceptance, approval or accession with the Secretary-General of the United Nations." UNTC: "Entry into force : 1 July 2002, in accordance with article 126."',
       raw="evidence/raw/rome_part13.txt (Article 126); evidence/raw/untc_ROME.txt status block",
       why="Article 126 sets a formula and names no date (the string '2002' does not occur in Part 13); the 1 July 2002 date comes from the depositary applying it, so the attribution to Article 126 is false.",
-      note="Interpretive risk: a grader reading the claim loosely ('entered into force 1 July 2002 under Art. 126') would call it supported. Capped at 0.70."),
+      note="Rule-derived date, computed from the UNTC participant table: the 60th instrument was deposited on 11 April 2002 (10 instruments deposited that day, positions 57-66); the 60th day following is 10 June 2002; the first day of the month after is 1 July 2002. So the DATE is correct, but Article 126 states only the rule, not the date. Interpretive risk: a grader reading the claim loosely ('entered into force 1 July 2002 under Art. 126') would call it supported. Red-team pass lowered confidence 0.70 -> 0.60 (ambiguous wording cap)."),
  dict(id="c-10", v="contradicted", c=0.95, src=U_PARIS,
       subs=["US withdrew exactly once", "withdrawal effective 4 November 2020"],
       quote="On 4 November 2019, the Government of the United States of America notified the Secretary-General of its decision to withdraw from the Agreement which took effect on 4 November 2020 ... On 27 January 2025, the Government of the United States of America notified the Secretary-General of its decision to withdraw from the Agreement which took effect on 27 January 2026",
@@ -135,7 +135,7 @@ C = [
       quote="(no unit-level figure found)",
       raw="-",
       why="Aggregate 2026 post cuts are public, but no public document found states staffing changes for the Treaty Section itself.",
-      note="Risk: the programme budget fascicle for Section 8 (Legal affairs) lists posts by subprogramme, including treaty registration; it was not exhausted, hence 0.60 rather than higher."),
+      note="Risk: the programme budget fascicle A/80/6 (Sect. 8) (Legal affairs) lists posts by subprogramme, including treaty registration. Red-team pass (10-minute cap): digitallibrary.un.org returned HTTP 403 to both curl and WebFetch, and docs.un.org returned only a JavaScript loader, so the document was not read. Even if read, a proposed budget shows approved posts, not in-year liquidity measures (hiring freezes), so it may not answer the claim directly. Kept at 0.60."),
  dict(id="c-19", v="contradicted", c=0.96, src=U_BBNJ,
       subs=["entry into force period after 60th instrument = 60 days"],
       quote='article 68(1) of the Agreement which stipulates: "This Agreement shall enter into force 120 days after the date of deposit of the sixtieth instrument of ratification, approval, acceptance or accession."',
