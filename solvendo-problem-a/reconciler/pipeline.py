@@ -4,7 +4,7 @@ import os
 import time
 
 from . import block, records
-from .features import FEATURES, Prep, build_idf, logit, pair_features
+from .features import FEATURES, Prep, build_city_juris, build_idf, logit, pair_features
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEIGHTS = os.path.join(HERE, "weights.json")
@@ -22,8 +22,9 @@ def prepare(path_a, path_b, cap=CAP):
     cands = block.candidates(A, B, cap=cap)
     log(f"blocked: {sum(len(c) for c in cands):,} candidate pairs")
     idf = build_idf(A, B)
-    PA = [Prep(r, idf) for r in A]
-    PB = [Prep(r, idf) for r in B]
+    cj = build_city_juris(A, B)
+    PA = [Prep(r, idf, cj) for r in A]
+    PB = [Prep(r, idf, cj) for r in B]
     return A, B, cands, idf, PA, PB
 
 
@@ -36,14 +37,16 @@ def featurize(A, B, cands, idf, PA, PB, rows=None):
             yield i, j, pair_features(a, B[j], pa, PB[j], idf)
 
 
-def select(scored, threshold, mode="threshold", delta=0.0):
+def select(scored, threshold, mode="threshold", delta=0.0, bside=False):
     """scored: dict i -> list of (p, j). Returns set of (i, j).
 
     threshold : every pair with p >= threshold (allows 1:many)
     best      : per A only the top pair (if >= threshold), plus any others
                 within `delta` of it (near-duplicate B rows)
+    bside     : additionally, per B keep only A rows within `delta` of that
+                B's best A (one B row is rarely two different companies)
     """
-    out = set()
+    kept = []
     for i, lst in scored.items():
         keep = [(p, j) for p, j in lst if p >= threshold]
         if not keep:
@@ -51,8 +54,14 @@ def select(scored, threshold, mode="threshold", delta=0.0):
         if mode == "best":
             top = max(p for p, _ in keep)
             keep = [(p, j) for p, j in keep if p >= top - delta]
-        out.update((i, j) for _, j in keep)
-    return out
+        kept += [(p, i, j) for p, j in keep]
+    if bside:
+        bbest = {}
+        for p, i, j in kept:
+            if p > bbest.get(j, -1.0):
+                bbest[j] = p
+        kept = [(p, i, j) for p, i, j in kept if p >= bbest[j] - delta]
+    return {(i, j) for _, i, j in kept}
 
 
 def load_model(path=WEIGHTS):
@@ -72,7 +81,8 @@ def run(path_a, path_b, path_out, model_path=WEIGHTS, explain_path=None):
         if p >= m["threshold"] - m.get("delta", 0.0) - 1e-9:
             scored.setdefault(i, []).append((p, j))
     log(f"scored; {sum(len(v) for v in scored.values()):,} pairs near threshold")
-    pairs = select(scored, m["threshold"], m.get("mode", "threshold"), m.get("delta", 0.0))
+    pairs = select(scored, m["threshold"], m.get("mode", "threshold"), m.get("delta", 0.0),
+                   m.get("bside", False))
     if not pairs:   # check_format rejects an empty file; emit the single best pair
         best = max(((p, i, j) for i, l in scored.items() for p, j in l), default=None)
         if best:

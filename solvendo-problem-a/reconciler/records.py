@@ -3,7 +3,7 @@ import csv
 from collections import namedtuple
 
 from .normalize import (LEGAL_TOKENS, city_compatible, norm_city, norm_text,  # noqa: F401
-                        parse_date, ref_digits, split_name)
+                        parse_date, ref_digits, split_name_full)
 
 Rec = namedtuple("Rec", "rid name core legal squash juris city addr year dates ref")
 
@@ -29,14 +29,14 @@ def squash(core):
 
 
 def make_rec(r):
-    core, legal = split_name(r.get("name", ""))
+    core, legal, full = split_name_full(r.get("name", ""))
     year, dates = parse_date(r.get("incorporated", ""))
     return Rec(
         rid=r["record_id"],
         name=r.get("name", ""),
         core=tuple(core),
         legal=legal,
-        squash=squash(core),
+        squash=squash(full),
         juris=(r.get("jurisdiction") or "").strip().upper(),
         city=norm_city(r.get("city", "")),
         addr=norm_text(r.get("address_line", "")),

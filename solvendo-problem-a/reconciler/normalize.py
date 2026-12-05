@@ -82,12 +82,14 @@ def _collapse_phrases(toks):
     return out
 
 
-def split_name(name):
-    """-> (core_tokens, legal_tokens).
+def split_name_full(name):
+    """-> (core_tokens, legal_tokens, core_with_stopwords).
 
     Legal tokens are taken only from the END of the name (a trailing run), so
     'Yorika & Co Steel NV' keeps 'co' in the core but 'Steel Co Ltd' does not.
-    Core tokens get abbreviation expansion and stop-word removal.
+    Core tokens get abbreviation expansion and stop-word removal; the third
+    value keeps stop-words (used for the space-free form, where 'an dSons'
+    must still line up with 'and Sons').
     """
     toks = _collapse_phrases(tokenize(name))
     j = len(toks)
@@ -96,7 +98,13 @@ def split_name(name):
     if j == 0:                      # name is nothing but legal words: keep them as core
         j = len(toks)
     legal = tuple(LEGAL_TOKENS[t] for t in toks[j:])
-    core = [ABBREV.get(t, t) for t in toks[:j] if t not in STOP]
+    full = [ABBREV.get(t, t) for t in toks[:j]]
+    core = [t for t in full if t not in STOP]
+    return core, legal, full
+
+
+def split_name(name):
+    core, legal, _ = split_name_full(name)
     return core, legal
 
 
