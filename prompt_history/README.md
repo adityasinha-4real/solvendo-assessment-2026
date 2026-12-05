@@ -33,6 +33,19 @@ All times are IST, Saturday 5 December 2026. Hashes are from the pushed history.
 - **Smaller candidate buckets rejected.** Cap 12 would cut candidates by 26% but lose 1 true pair; cap 10 loses 6. Kept 20, because the hidden files may have larger name families.
 - **Unreachable recall accepted.** 57 true pairs (about 3.5%) are renamed companies sharing only city and jurisdiction with their partner. Non-matches with the same city and date look identical to them, so I did not try to force them.
 
-## Problem B
+## Problem B — turning points
 
-See the transcript from the "Problem B" prompt onward, and `solvendo-problem-b/README.md`.
+Problem B commits were made in a batch after the research and hand-check, so their timestamps are close together. The order of events is what matters.
+
+| Commit | What I asked | What changed | Metric |
+|---|---|---|---|
+| `015c9c7` | Triage first with no web: decompose every claim and write a prior, then fetch primary sources only | `triage.md` priors written before browsing. Primary pages (UNTC status pages, NATO, WTO, Rome Statute Article 126) downloaded raw with `curl` into `evidence/raw/`, and quotes taken from the raw text, not from tool summaries | — |
+| `6e8a0f7` | Draft, then stop: table of every verdict at ≥ 0.8 with its link and quote, for me to hand-check | `tools/build.py` as the single source for `evidence/c-XX.md` and `answers.json`. Found the **signatories-as-parties** pattern (Rome 137, ATT 130, TPNW 96; BBNJ 117). c-16 moved from "?" to contradicted (Tonga *acceded*) | 12 / 12 / 6; expected correct 27.2, Brier 0.162 |
+| `705f45e` | Red-team every claim: argue the opposite verdict, change only with new evidence, log non-changes too | 0 verdict changes. c-09 confidence 0.70 → 0.60 after computing the date from Article 126's rule: the date is right, but the article does not state it | expected correct 27.1, Brier 0.165 |
+| `3852536` | Final consistency check | READMEs said Brier 0.166; the exact value is 0.16546. Fixed to 0.165 to match `claims_check.json` | — |
+
+### Problem B — dead ends and limits
+
+- **Sources that could not be read.** The Rome Statute PDF did not extract, so Article 126 was quoted from the UN Office of Legal Affairs HTML text. For c-18 (depositary staff cuts) the UN budget fascicle was blocked: `digitallibrary.un.org` returned 403 and `docs.un.org` returned only a script loader. c-18 stays unverifiable at 0.60 rather than being guessed.
+- **A fact newer than the model's memory.** Hungary rescinded its Rome Statute withdrawal on 29 May 2026 (depositary notification C.N.180.2026). This was found on the UNTC page, not recalled. It changed the party count used in c-05 (125, not 124) but no verdict.
+- **Rounding mistake.** The draft README rounded the expected Brier to 0.166. A final check against the script's exact output caught it.
