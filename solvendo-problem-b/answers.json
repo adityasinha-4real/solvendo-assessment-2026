@@ -1,0 +1,212 @@
+[
+  {
+    "claim_id": "c-01",
+    "verdict": "supported",
+    "confidence": 0.95,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXI-10&chapter=21&clang=_en",
+    "reasoning": "UNTC depositary record gives entry into force as 17 January 2026, exactly as claimed."
+  },
+  {
+    "claim_id": "c-02",
+    "verdict": "contradicted",
+    "confidence": 0.92,
+    "primary_source": "https://www.wto.org/library/countrylib.js (data file that renders https://www.wto.org/english/thewto_e/whatis_e/tif_e/org6_e.htm); https://www.wto.org/english/thewto_e/acc_e/a1_timor_leste_e.htm",
+    "reasoning": "WTO's own member counter is 166 (last accession 30 Aug 2024); 164 was the count before Comoros and Timor-Leste joined."
+  },
+  {
+    "claim_id": "c-03",
+    "verdict": "supported",
+    "confidence": 0.96,
+    "primary_source": "https://www.nato.int/cps/en/natohq/topics_52044.htm",
+    "reasoning": "NATO's member-countries page states every sub-fact verbatim."
+  },
+  {
+    "claim_id": "c-04",
+    "verdict": "unverifiable",
+    "confidence": 0.8,
+    "primary_source": "Checked: UNTC Rome Statute depositary record (https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XVIII-10&chapter=18&clang=_en) and searched Hungarian government / ICC sources; no public internal legal assessment found.",
+    "reasoning": "The withdrawal notification is public, but the claimed internal legal assessment is an internal government document, sourced only to press; no public primary text exists."
+  },
+  {
+    "claim_id": "c-05",
+    "verdict": "contradicted",
+    "confidence": 0.95,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XVIII-10&chapter=18&clang=_en",
+    "reasoning": "UNTC lists 125 parties; 137 is the number of signatories."
+  },
+  {
+    "claim_id": "c-06",
+    "verdict": "supported",
+    "confidence": 0.96,
+    "primary_source": "https://www.nato.int/cps/en/natohq/topics_52044.htm",
+    "reasoning": "NATO states both the date and the number of signatories verbatim."
+  },
+  {
+    "claim_id": "c-07",
+    "verdict": "contradicted",
+    "confidence": 0.93,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-9&chapter=26&clang=_en",
+    "reasoning": "Tonga did join on 7 Jul 2026, but the depositary shows only 75 parties in total as of Dec 2026, so it cannot have been the 100th."
+  },
+  {
+    "claim_id": "c-08",
+    "verdict": "supported",
+    "confidence": 0.96,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-8&chapter=26&clang=_en",
+    "reasoning": "UNTC states the entry-into-force date exactly as claimed."
+  },
+  {
+    "claim_id": "c-09",
+    "verdict": "contradicted",
+    "confidence": 0.7,
+    "primary_source": "https://legal.un.org/icc/statute/99_corr/13.htm (UN Office of Legal Affairs text of the Statute); https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XVIII-10&chapter=18&clang=_en",
+    "reasoning": "Article 126 sets a formula and names no date (the string '2002' does not occur in Part 13); the 1 July 2002 date comes from the depositary applying it, so the attribution to Article 126 is false."
+  },
+  {
+    "claim_id": "c-10",
+    "verdict": "contradicted",
+    "confidence": 0.95,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVII-7-d&chapter=27&clang=_en",
+    "reasoning": "The depositary records two US withdrawals (effective 4 Nov 2020 and 27 Jan 2026), so 'on one occasion' is false as of 2026-12-04."
+  },
+  {
+    "claim_id": "c-11",
+    "verdict": "supported",
+    "confidence": 0.96,
+    "primary_source": "https://www.wto.org/english/thewto_e/acc_e/a1_timor_leste_e.htm",
+    "reasoning": "WTO accession page states the date verbatim."
+  },
+  {
+    "claim_id": "c-12",
+    "verdict": "unverifiable",
+    "confidence": 0.85,
+    "primary_source": "Not public: closed-door WTO General Council positions expressed privately; WTO publishes only formal General Council minutes (WT/GC/M/...), which do not record private indications.",
+    "reasoning": "The claim is about private, unrecorded positions sourced to anonymous diplomats; no official document can establish or refute it."
+  },
+  {
+    "claim_id": "c-13",
+    "verdict": "supported",
+    "confidence": 0.95,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XVIII-10&chapter=18&clang=_en",
+    "reasoning": "UNTC shows a 31 Dec 2000 signature and no ratification; the 2002 note confirms no intent to ratify."
+  },
+  {
+    "claim_id": "c-14",
+    "verdict": "contradicted",
+    "confidence": 0.96,
+    "primary_source": "https://www.nato.int/cps/en/natohq/topics_52044.htm",
+    "reasoning": "Sweden joined on 7 March 2024, not in 2023."
+  },
+  {
+    "claim_id": "c-15",
+    "verdict": "supported",
+    "confidence": 0.96,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-9&chapter=26&clang=_en",
+    "reasoning": "UNTC states the entry-into-force date exactly as claimed."
+  },
+  {
+    "claim_id": "c-16",
+    "verdict": "contradicted",
+    "confidence": 0.9,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-9&chapter=26&clang=_en",
+    "reasoning": "Tonga has no signature entry and its 7 Jul 2026 instrument is marked 'a' (accession), so it neither signed nor ratified."
+  },
+  {
+    "claim_id": "c-17",
+    "verdict": "contradicted",
+    "confidence": 0.95,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-8&chapter=26&clang=_en",
+    "reasoning": "UNTC lists 118 parties; 130 is the number of signatories."
+  },
+  {
+    "claim_id": "c-18",
+    "verdict": "unverifiable",
+    "confidence": 0.6,
+    "primary_source": "Checked: public reporting on the 2026 UN budget/liquidity measures (only aggregate post cuts); Treaty Section-level staffing not found in public documents reviewed.",
+    "reasoning": "Aggregate 2026 post cuts are public, but no public document found states staffing changes for the Treaty Section itself."
+  },
+  {
+    "claim_id": "c-19",
+    "verdict": "contradicted",
+    "confidence": 0.96,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXI-10&chapter=21&clang=_en",
+    "reasoning": "Article 68(1), as quoted by the depositary, says 120 days, not 60."
+  },
+  {
+    "claim_id": "c-20",
+    "verdict": "supported",
+    "confidence": 0.95,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-8&chapter=26&clang=_en",
+    "reasoning": "The depositary note matches every sub-fact (2019, no intent, no obligations, 2013 signature)."
+  },
+  {
+    "claim_id": "c-21",
+    "verdict": "contradicted",
+    "confidence": 0.95,
+    "primary_source": "https://www.wto.org/english/thewto_e/acc_e/a1_comoros_e.htm",
+    "reasoning": "WTO says Comoros was the 165th member; Timor-Leste was the 166th."
+  },
+  {
+    "claim_id": "c-22",
+    "verdict": "supported",
+    "confidence": 0.96,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVII-7-d&chapter=27&clang=_en",
+    "reasoning": "UNTC states the entry-into-force date exactly as claimed."
+  },
+  {
+    "claim_id": "c-23",
+    "verdict": "unverifiable",
+    "confidence": 0.85,
+    "primary_source": "Not public: the claim concerns a confidential annex to an IAEA Board of Governors report; restricted Board documents (GOV/...) are not published by the IAEA.",
+    "reasoning": "The document is confidential by definition; no public source can confirm or refute its contents."
+  },
+  {
+    "claim_id": "c-24",
+    "verdict": "supported",
+    "confidence": 0.95,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XVIII-10&chapter=18&clang=_en",
+    "reasoning": "UNTC shows the 13 Sep 2000 signature, no ratification, and Russia's 2016 notice of intent not to become a party."
+  },
+  {
+    "claim_id": "c-25",
+    "verdict": "supported",
+    "confidence": 0.96,
+    "primary_source": "https://www.nato.int/cps/en/natohq/topics_52044.htm",
+    "reasoning": "NATO states the date and the ordinal verbatim."
+  },
+  {
+    "claim_id": "c-26",
+    "verdict": "contradicted",
+    "confidence": 0.95,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXVI-9&chapter=26&clang=_en",
+    "reasoning": "UNTC lists 75 parties; 96 is the number of signatories."
+  },
+  {
+    "claim_id": "c-27",
+    "verdict": "unverifiable",
+    "confidence": 0.8,
+    "primary_source": "Not public: privately circulated draft that was never formally tabled; only formally tabled documents are issued as official conference documents.",
+    "reasoning": "An untabled, privately circulated draft leaves no official document; the claim cannot be checked from public sources."
+  },
+  {
+    "claim_id": "c-28",
+    "verdict": "contradicted",
+    "confidence": 0.94,
+    "primary_source": "https://treaties.un.org/Pages/ViewDetails.aspx?src=TREATY&mtdsg_no=XXI-10&chapter=21&clang=_en",
+    "reasoning": "The depositary lists 145 signatories, a number fixed since signature closed on 20 Sep 2025; 117 is wrong (close to the 118 parties)."
+  },
+  {
+    "claim_id": "c-29",
+    "verdict": "unverifiable",
+    "confidence": 0.75,
+    "primary_source": "Checked: BBNJ IGC records and Earth Negotiations Bulletin summaries (leads only); informal/closed consultations are not recorded with session counts, and the final text was produced via closed President's consultations and an open-ended informal working group rather than a 'drafting committee'.",
+    "reasoning": "Official records do not count informal closed sessions, so the comparison cannot be established from public documents."
+  },
+  {
+    "claim_id": "c-30",
+    "verdict": "supported",
+    "confidence": 0.96,
+    "primary_source": "https://www.nato.int/cps/en/natohq/topics_52044.htm",
+    "reasoning": "NATO states the date verbatim."
+  }
+]
