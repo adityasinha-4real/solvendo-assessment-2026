@@ -63,7 +63,12 @@ def tokenize(name):
     return _TOKEN.findall(s)
 
 
+_PHRASE_FIRST = {ph[0] for ph, _ in LEGAL_PHRASES}
+
+
 def _collapse_phrases(toks):
+    if _PHRASE_FIRST.isdisjoint(toks):
+        return toks
     out, i = [], 0
     while i < len(toks):
         for ph, rep in LEGAL_PHRASES:
