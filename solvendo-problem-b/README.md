@@ -20,7 +20,14 @@ Both expected values come from the stated confidences (`tools/expected_brier.py`
 | `triage.md` | My prior for each claim, written before any browsing |
 | `evidence/c-XX.md` | Sub-facts, primary URL, exact quoted text, as_of check, verdict and confidence for each claim |
 | `evidence/raw/` | Raw pages as downloaded on 2026-12-05, plus their text extraction. Quotes come from these, not from model summaries |
-| `tools/build.py` | Single source of truth: generates `evidence/*.md` and `answers.json` |
+| `tools/build.py` | Single source of truth: generates `evidence/*.md` and `answers.json` (re-running it reproduces both byte for byte) |
+| `tools/expected_brier.py` | Validates `answers.json` and computes the expected score; `--write` produces `claims_check.json` |
+| `tools/untc_text.py` | Turns a saved UNTC status page into plain text (stdlib only), so the quotes can be checked against `evidence/raw/` |
+
+```sh
+python3 check_format.py answers.json claims.json
+python3 tools/build.py && python3 tools/expected_brier.py
+```
 
 ## Method
 

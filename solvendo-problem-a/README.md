@@ -87,3 +87,6 @@ Profiling before writing any matcher (exact counts are in the git history and th
 | `eval/blocking_report.py` | Blocking recall and candidate volume |
 | `eval/baseline_exact.py` | The 0.902 floor |
 | `eval/analyze.py` | Per-FN diagnostics: score, contributions, rival candidate |
+| `eval/common.py` | Shared loaders and fold assignment for the eval scripts |
+| `eval/selftest.sh` | Sanity check of the evaluator: the perfect file scores 1.000; a partial file gives known TP/FP counts |
+| `eval/run_baselines.sh` | Runs the exact-name baselines through the evaluator |
