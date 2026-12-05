@@ -1,10 +1,12 @@
 """End-to-end matching: load -> block -> features -> score -> select pairs."""
 import json
+import math
 import os
 import time
 
 from . import block, records
-from .features import FEATURES, Prep, build_city_juris, build_idf, logit, pair_features
+from .features import (FEATURES, Prep, build_city_juris, build_idf, logit, pair_features,
+                       set_prune_weights)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 WEIGHTS = os.path.join(HERE, "weights.json")
@@ -28,13 +30,33 @@ def prepare(path_a, path_b, cap=CAP):
     return A, B, cands, idf, PA, PB
 
 
-def featurize(A, B, cands, idf, PA, PB, rows=None):
-    """Yield (i, j, x) for every candidate pair (optionally only A indices in rows)."""
+GATE = 0.4   # min bigram Dice of the space-free names, unless a non-name anchor agrees
+
+
+def featurize(A, B, cands, idf, PA, PB, rows=None, gate=GATE, prune=None):
+    """Yield (i, j, x) for candidate pairs worth scoring (optionally only A indices in rows).
+
+    Cheap gate: skip pairs whose names are dissimilar AND that share no ref,
+    address or incorporation date and both have a name. On the sample this
+    removes ~30% of candidates and drops no pair the model scores >= 0.1.
+    The gate is part of the model (applied identically in training).
+    prune: see features.pair_features - exact, runtime-only speed-up.
+    """
     it = range(len(A)) if rows is None else rows
     for i in it:
         a, pa = A[i], PA[i]
+        abg = pa.bg
+        nab = len(abg)
         for j in cands[i]:
-            yield i, j, pair_features(a, B[j], pa, PB[j], idf)
+            b, pb = B[j], PB[j]
+            if abg and pb.bg:
+                d = 2.0 * len(abg & pb.bg) / (nab + len(pb.bg))
+                if d < gate and not ((a.ref and a.ref == b.ref) or (a.addr and a.addr == b.addr)
+                                     or (a.dates and not a.dates.isdisjoint(b.dates))):
+                    continue
+            x = pair_features(a, b, pa, pb, idf, prune)
+            if x is not None:
+                yield i, j, x
 
 
 def select(scored, threshold, mode="threshold", delta=0.0, bside=False):
@@ -75,10 +97,14 @@ def run(path_a, path_b, path_out, model_path=WEIGHTS, explain_path=None):
     m = load_model(model_path)
     w = m["weights"]
     A, B, cands, idf, PA, PB = prepare(path_a, path_b, m.get("cap", CAP))
+    cut = m["threshold"] - m.get("delta", 0.0) - 1e-9   # lowest score select() can keep
+    prune = None
+    if 0.0 < cut < 1.0 and set_prune_weights(w) and not os.environ.get("RECONCILER_NOPRUNE"):
+        prune = (w, math.log(cut / (1.0 - cut)))
     scored = {}
-    for i, j, x in featurize(A, B, cands, idf, PA, PB):
+    for i, j, x in featurize(A, B, cands, idf, PA, PB, prune=prune):
         p = logit(w, x)
-        if p >= m["threshold"] - m.get("delta", 0.0) - 1e-9:
+        if p >= cut:
             scored.setdefault(i, []).append((p, j))
     log(f"scored; {sum(len(v) for v in scored.values()):,} pairs near threshold")
     pairs = select(scored, m["threshold"], m.get("mode", "threshold"), m.get("delta", 0.0),

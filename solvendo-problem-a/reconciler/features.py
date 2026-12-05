@@ -50,9 +50,10 @@ def tok_bigrams(t):
 
 class Prep:
     """Per-record derived data reused across all its candidate pairs."""
-    __slots__ = ("bg", "fbg", "first", "tokset", "idfsum", "ejuris", "inferred")
+    __slots__ = ("bg", "fbg", "first", "tokset", "idfsum", "ejuris", "inferred", "legal")
 
     def __init__(self, r, idf, city_juris=None):
+        self.legal = frozenset(r.legal)
         self.bg = bigrams(r.squash) if r.squash else frozenset()
         self.first = r.core[0] if r.core else ""
         self.fbg = bigrams(self.first) if self.first else frozenset()
@@ -174,75 +175,141 @@ def dice(x, y):
     return 2.0 * len(x & y) / (len(x) + len(y))
 
 
-def pair_features(a, b, pa, pb, idf):
-    """Feature vector (without the competition features rank1/margin)."""
-    f = [1.0]
+_POS = None   # set by set_prune_weights(): max(0, w_k) per feature
+
+
+def set_prune_weights(w):
+    """Must be called before using pair_features(..., prune=...).
+    Returns False (and pruning must not be used) if the bound's assumptions fail."""
+    global _POS
+    _POS = [max(0.0, v) for v in w]
+    # the bound hard-codes these feature positions
+    assert [FEATURES[k] for k in (1, 2, 9, 10, 11, 28, 29, 30)] == [
+        "tok_jac", "idf_jac", "soft_jac", "tok_sub", "tok_extra",
+        "ref_x_namediff", "addr_x_namediff", "date_x_namediff"]
+    # tok_sub / tok_extra are unbounded counts >= 0: best case is 0 only if weights <= 0
+    return w[10] <= 0 and w[11] <= 0
+
+
+_CITY = {}
+
+
+def _city(x, y):
+    k = (x, y)
+    r = _CITY.get(k)
+    if r is None:
+        c = city_compatible(x, y)
+        r = _CITY[k] = (0.0, 0.0) if c is None else ((1.0, 0.0) if c else (0.0, 1.0))
+    return r
+
+
+def pair_features(a, b, pa, pb, idf, prune=None):
+    """Feature vector, in the order of FEATURES. Written flat for speed
+    (~1M calls per run); every value is 0/1 or a ratio in [0, 1] except the
+    small integer counts tok_sub / tok_extra.
+
+    prune = (weights, zmin): exact early exit. The cheap features are computed
+    first; the token-alignment features (the expensive part) are then assumed
+    to take their most favourable values. If even that logit is below zmin the
+    pair cannot be selected and None is returned. No selectable pair is lost.
+    """
     ta, tb = pa.tokset, pb.tokset
+    sa, sb = a.squash, b.squash
+    x, y = pa.bg, pb.bg
+    bd = 2.0 * len(x & y) / (len(x) + len(y)) if x and y else 0.0
+    x, y = pa.fbg, pb.fbg
+    fd = 2.0 * len(x & y) / (len(x) + len(y)) if x and y else 0.0
+    first_eq = 1.0 if pa.first and pa.first == pb.first else 0.0
+    if sa and sb:
+        ls, lb_ = len(sa), len(sb)
+        if ls < lb_:
+            trunc = 1.0 if ls >= 5 and sb.startswith(sa) else 0.0
+            lr = ls / lb_
+        elif lb_ < ls:
+            trunc = 1.0 if lb_ >= 5 and sa.startswith(sb) else 0.0
+            lr = lb_ / ls
+        else:
+            trunc, lr = 0.0, 1.0
+        empty = 0.0
+        sq_eq = 1.0 if sa == sb else 0.0
+    else:
+        trunc = lr = sq_eq = 0.0
+        empty = 1.0
+    # --- legal form ---
+    if pa.legal and pb.legal:
+        leq = 1.0 if pa.legal == pb.legal else 0.0
+        lcf = 1.0 if pa.legal.isdisjoint(pb.legal) else 0.0
+    else:
+        leq = lcf = 0.0
+    # --- jurisdiction (raw, then city-inferred) ---
+    je = jc = ji = 0.0
+    if a.juris and b.juris:
+        if a.juris == b.juris:
+            je = 1.0
+        else:
+            jc = 1.0
+    elif pa.ejuris and pb.ejuris and pa.ejuris != pb.ejuris:
+        ji = 1.0
+    ce, cc = _city(a.city, b.city) if a.city and b.city else (0.0, 0.0)
+    # --- dates ---
+    if a.dates and b.dates:
+        de, dc = (0.0, 1.0) if a.dates.isdisjoint(b.dates) else (1.0, 0.0)
+    else:
+        de = dc = 0.0
+    if a.year and b.year:
+        ye, yc = (1.0, 0.0) if a.year == b.year else (0.0, 1.0)
+    else:
+        ye = yc = 0.0
+    # --- registry digits / address ---
+    if a.ref and b.ref:
+        re_, rc = (1.0, 0.0) if a.ref == b.ref else (0.0, 1.0)
+    else:
+        re_ = rc = 0.0
+    if a.addr and b.addr:
+        ae, ac = (1.0, 0.0) if a.addr == b.addr else (0.0, 1.0)
+    else:
+        ae = ac = 0.0
+    if prune is not None:
+        w, zmin = prune
+        z = (w[0] + w[3] * bd + w[4] * fd + w[5] * first_eq + w[6] * trunc + w[7] * empty
+             + w[8] * lr + w[12] * leq + w[13] * lcf + w[14] * je + w[15] * jc + w[16] * ji
+             + w[17] * ce + w[18] * cc + w[19] * de + w[20] * dc + w[21] * ye + w[22] * yc
+             + w[23] * re_ + w[24] * rc + w[25] * ae + w[26] * ac + w[27] * sq_eq)
+        # best case for the token features: ratios at whichever end of [0,1]
+        # helps, counts at 0, interactions at 1 only if their anchor is present
+        z += _POS[1] + _POS[2] + _POS[9]
+        if re_:
+            z += _POS[28]
+        if ae:
+            z += _POS[29]
+        if de:
+            z += _POS[30]
+        if z < zmin:
+            return None
+    # --- name tokens (expensive part) ---
     if ta and tb:
         inter = ta & tb
-        f.append(len(inter) / len(ta | tb))
-        si = sum(idf.get(t, 0.0) for t in inter)
+        ni = len(inter)
+        tok_jac = ni / (len(ta) + len(tb) - ni)
+        si = 0.0
+        for t in inter:
+            si += idf.get(t, 0.0)
         su = pa.idfsum + pb.idfsum - si
-        f.append(si / su if su > 0 else 0.0)
+        idf_jac = si / su if su > 0 else 0.0
+        if ta == tb:
+            soft, sub, extra = 1.0, 0.0, 0.0
+        else:
+            m, la, lb = soft_align(ta, tb)
+            soft = m / (m + la + lb)
+            sub = float(la if la < lb else lb)
+            extra = float(la - lb if la > lb else lb - la)
     else:
-        f += [0.0, 0.0]
-    f.append(dice(pa.bg, pb.bg))
-    f.append(dice(pa.fbg, pb.fbg))
-    f.append(1.0 if pa.first and pa.first == pb.first else 0.0)
-    sa, sb = a.squash, b.squash
-    if sa and sb and len(sa) != len(sb):
-        s, l = (sa, sb) if len(sa) < len(sb) else (sb, sa)
-        f.append(1.0 if len(s) >= 5 and l.startswith(s) else 0.0)
-    else:
-        f.append(0.0)
-    f.append(1.0 if not sa or not sb else 0.0)
-    f.append(min(len(sa), len(sb)) / max(len(sa), len(sb)) if sa and sb else 0.0)
-    # fuzzy token alignment: substitutions (both sides have a leftover word) are
-    # evidence of a different company; extras (one side only) of truncation/omission
-    if ta and tb:
-        m, la, lb = soft_align(ta, tb)
-        f += [m / (m + la + lb), float(min(la, lb)), float(abs(la - lb))]
-    else:
-        f += [0.0, 0.0, 0.0]
-    # legal form
-    if a.legal and b.legal:
-        eq = set(a.legal) == set(b.legal)
-        f += [1.0 if eq else 0.0, 1.0 if not (set(a.legal) & set(b.legal)) else 0.0]
-    else:
-        f += [0.0, 0.0]
-    # jurisdiction
-    if a.juris and b.juris:
-        f += [1.0, 0.0, 0.0] if a.juris == b.juris else [0.0, 1.0, 0.0]
-    elif pa.ejuris and pb.ejuris and pa.ejuris != pb.ejuris:
-        f += [0.0, 0.0, 1.0]          # conflict only visible via city-inferred jurisdiction
-    else:
-        f += [0.0, 0.0, 0.0]
-    # city
-    c = city_compatible(a.city, b.city)
-    f += [0.0, 0.0] if c is None else ([1.0, 0.0] if c else [0.0, 1.0])
-    # incorporation date
-    if a.dates and b.dates:
-        f += [1.0, 0.0] if a.dates & b.dates else [0.0, 1.0]
-    else:
-        f += [0.0, 0.0]
-    if a.year and b.year:
-        f += [1.0, 0.0] if a.year == b.year else [0.0, 1.0]
-    else:
-        f += [0.0, 0.0]
-    # registry digits
-    if a.ref and b.ref:
-        f += [1.0, 0.0] if a.ref == b.ref else [0.0, 1.0]
-    else:
-        f += [0.0, 0.0]
-    # address
-    if a.addr and b.addr:
-        f += [1.0, 0.0] if a.addr == b.addr else [0.0, 1.0]
-    else:
-        f += [0.0, 0.0]
-    f.append(1.0 if sa and sa == sb else 0.0)
-    nd = 1.0 - f[_I_SOFT]
-    f += [f[_I_REF] * nd, f[_I_ADDR] * nd, f[_I_DATE] * nd]
-    return f
+        tok_jac = idf_jac = soft = sub = extra = 0.0
+    nd = 1.0 - soft
+    return [1.0, tok_jac, idf_jac, bd, fd, first_eq, trunc, empty, lr,
+            soft, sub, extra, leq, lcf, je, jc, ji, ce, cc,
+            de, dc, ye, yc, re_, rc, ae, ac, sq_eq,
+            re_ * nd, ae * nd, de * nd]
 
 
 def logit(w, x):
