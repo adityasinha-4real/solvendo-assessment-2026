@@ -63,7 +63,7 @@ The claim is shaded slightly down for distribution shift. About 3.5% of true pai
 
   Several other claims are near-miss twins of true ones: WTO 165th vs 166th member, Sweden 2024 not 2023, BBNJ 120 days not 60, Tonga acceded rather than signed and ratified.
 
-**Result:** 12 supported, 12 contradicted, 6 unverifiable. **Expected correct 27.1 / 30; expected Brier 0.166** (`claims_check.json`).
+**Result:** 12 supported, 12 contradicted, 6 unverifiable. **Expected correct 27.1 / 30; expected Brier 0.165** (`claims_check.json`).
 
 ## Checks run before packaging
 

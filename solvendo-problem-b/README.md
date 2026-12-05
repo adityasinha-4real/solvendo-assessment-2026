@@ -9,7 +9,7 @@
 |---|---|
 | Verdicts | 12 supported · 12 contradicted · 6 unverifiable |
 | Expected correct | **27.1 / 30** |
-| Expected Brier | **0.166** |
+| Expected Brier | **0.165** |
 
 Both expected values come from the stated confidences (`tools/expected_brier.py`).
 
