@@ -65,8 +65,43 @@ The claim is shaded slightly down for distribution shift. About 3.5% of true pai
 
 **Result:** 12 supported, 12 contradicted, 6 unverifiable. **Expected correct 27.1 / 30; expected Brier 0.165** (`claims_check.json`).
 
-## Checks run before packaging
+**Reproduce:**
 
-- `solvendo-problem-a/check_format.py`: OK
-- `solvendo-problem-b/check_format.py answers.json claims.json`: OK
-- `run.sh` re-run from the unzipped archive
+```sh
+cd solvendo-problem-b
+python3 check_format.py answers.json claims.json   # format check
+python3 tools/build.py                            # regenerates evidence/c-XX.md and answers.json (byte-identical)
+python3 tools/expected_brier.py                   # expected correct and expected Brier from the confidences
+```
+
+## Reproducing the Problem A numbers
+
+These need `sample_key.csv` (included) and use the standard library only.
+
+```sh
+cd solvendo-problem-a
+python3 eval/train.py                        # 2-fold held-out P/R/F1 with CIs; rewrites reconciler/weights.json
+python3 eval/evaluate.py matches.csv --bootstrap 1000
+python3 eval/blocking_report.py              # candidate-generation recall (the 0.965 ceiling)
+python3 eval/baseline_exact.py base.csv --mode core_juris && python3 eval/evaluate.py base.csv   # the 0.902 floor
+```
+
+`eval/evaluate.py matches.csv` scores the *final* model on rows it was trained on (F1 ≈ 0.971), so it is not the held-out figure. The held-out figure comes from `eval/train.py`.
+
+## Known risks
+
+- **Problem A:** the hidden files may have a different mix of renames and duplicate rows. Recall is the number most exposed, because about 3.5% of true pairs are unrecoverable renames and blocking caps recall at 0.965.
+- **Problem B:** the six `unverifiable` answers rest on one reading of the rules: a claim sourced only to private or anonymous material cannot be settled by a public document. If the marker reads that differently, all six fail together. c-09 (does Article 126 "specify" 1 July 2002?) is a wording call and is held at 0.60.
+
+## Submission checklist (from PROBLEM.md)
+
+| Item | Where | Status |
+|---|---|---|
+| Both problems in the archive | `aditya_sinha.zip` → `solvendo-problem-a/`, `solvendo-problem-b/` | ✓ |
+| Exact file names and formats | `matches.csv` (no header, 2 columns), `claims.json`; `answers.json`, `claims_check.json` | ✓ |
+| Format checkers passed | both `check_format.py` scripts: OK | ✓ |
+| Runs on a clean computer, no internet | `python:3.10-slim` with `--network none --cpus=1`: 38.5 s. Also re-run from the unzipped archive | ✓ |
+| Expected score for both problems | `solvendo-problem-a/claims.json`, `solvendo-problem-b/claims_check.json` | ✓ |
+| Prompt history | `prompt_history/README.md` (turning points and dead ends), `prompt_history/raw/` (transcripts) | ✓ |
+
+The archive is built from the committed tree by `python3 tools/make_zip.py`. It keeps Unix file modes, so `run.sh` stays executable.
