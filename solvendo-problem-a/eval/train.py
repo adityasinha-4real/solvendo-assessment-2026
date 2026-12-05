@@ -14,9 +14,9 @@ counted as false negatives in the held-out evaluation.
 """
 import argparse
 import json
-import math
 import os
 import sys
+import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, ROOT)
@@ -111,9 +111,44 @@ def tune(rows, w, key, a_ids, Bids):
     return best[2], best[3], best[4], best[0]
 
 
+L2_GRID = [0.03, 0.1, 0.3, 1.0]
+
+
+def inner_half(a_id):
+    """Second, independent split used only inside a training fold."""
+    return (zlib.crc32(a_id.encode()) // 2) % 2
+
+
+def pred_dict(pairs, Bids):
+    pred = {}
+    for a, j in pairs:
+        pred.setdefault(a, set()).add(Bids[j])
+    return pred
+
+
+def choose_l2(rows, a_ids, key, Bids, mask, grid=L2_GRID):
+    """Nested CV inside one training fold (rows/a_ids belong to it only): fit and
+    tune the threshold on one inner half, score F1 on the other, both ways.
+    The outer held-out fold is never touched. Ties go to the stronger penalty."""
+    scores = {}
+    for l2 in grid:
+        f1s = []
+        for g in (0, 1):
+            tr = [r for r in rows if inner_half(r[0]) == g]
+            te = [r for r in rows if inner_half(r[0]) != g]
+            tr_ids = [a for a in a_ids if inner_half(a) == g]
+            te_key = {a: key[a] for a in a_ids if inner_half(a) != g}
+            w = fit_lr([r[2] for r in tr], [r[3] for r in tr], l2, mask=mask)
+            t, mode, delta, _ = tune(tr, w, key, tr_ids, Bids)
+            f1s.append(evaluate(pred_dict(predict(te, w, t, mode, delta), Bids), te_key)["F1"])
+        scores[l2] = sum(f1s) / 2
+    best = max(scores, key=lambda k: (round(scores[k], 4), k))
+    return best, scores
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--l2", type=float, default=1.0)
+    ap.add_argument("--l2", default="1.0", help="float, or 'auto' = nested CV over %s" % L2_GRID)
     ap.add_argument("--no-write", action="store_true")
     ap.add_argument("--drop", nargs="*", default=[], help="feature names to exclude (ablation)")
     ap.add_argument("--bootstrap", type=int, default=1000)
@@ -135,8 +170,14 @@ def main():
     for f in (0, 1):
         tr = [r for r in rows if fold_of(r[0]) == f]
         te = [r for r in rows if fold_of(r[0]) != f]
-        w = fit_lr([r[2] for r in tr], [r[3] for r in tr], args.l2, mask=mask)
         tr_ids = [a for a in key if fold_of(a) == f]
+        if args.l2 == "auto":
+            l2, sc = choose_l2(tr, tr_ids, key, Bids, mask)
+            print(f"train fold{f}: nested-CV l2 -> {l2}  " +
+                  " ".join(f"{k}:{v:.4f}" for k, v in sc.items()))
+        else:
+            l2 = float(args.l2)
+        w = fit_lr([r[2] for r in tr], [r[3] for r in tr], l2, mask=mask)
         t, mode, delta, f1_tr = tune(tr, w, key, tr_ids, Bids)
         pairs = predict(te, w, t, mode, delta)
         pred = {}
@@ -154,15 +195,21 @@ def main():
     P = tp / (tp + fp); R = tp / (tp + fn); F = 2 * P * R / (P + R)
     print(f"POOLED held-out  P={P:.4f}  R={R:.4f}  F1={F:.4f}  (tp={tp} fp={fp} fn={fn})")
 
-    w = fit_lr([r[2] for r in rows], [r[3] for r in rows], args.l2, mask=mask)
+    if args.l2 == "auto":
+        l2, sc = choose_l2(rows, list(key), key, Bids, mask)
+        print(f"final: nested-CV l2 -> {l2}  " + " ".join(f"{k}:{v:.4f}" for k, v in sc.items()))
+    else:
+        l2 = float(args.l2)
+    w = fit_lr([r[2] for r in rows], [r[3] for r in rows], l2, mask=mask)
     t, mode, delta, f1_all = tune(rows, w, key, list(key), Bids)
-    print(f"final model (all sample rows): thr={t:.2f} mode={mode} delta={delta} in-sample F1={f1_all:.4f}")
+    print(f"final model (all sample rows): l2={l2} thr={t:.2f} mode={mode} delta={delta} "
+          f"in-sample F1={f1_all:.4f}")
     for n, wi in sorted(zip(FEATURES, w), key=lambda z: -abs(z[1])):
         print(f"   {n:20s} {wi:+.3f}")
     if not args.no_write:
         with open(pipeline.WEIGHTS, "w") as fh:
             json.dump({"features": FEATURES, "weights": w, "threshold": t, "mode": mode,
-                       "delta": delta, "cap": pipeline.CAP, "l2": args.l2,
+                       "delta": delta, "cap": pipeline.CAP, "l2": l2,
                        "heldout_pooled": {"P": P, "R": R, "F1": F}}, fh, indent=1)
         print("wrote", pipeline.WEIGHTS)
 

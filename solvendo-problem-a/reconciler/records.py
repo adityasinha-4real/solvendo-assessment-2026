@@ -28,9 +28,28 @@ def squash(core):
             return s
 
 
+def _has_digit(s):
+    return any(c.isdigit() for c in s)
+
+
+def fix_city_address(city, addr):
+    """Repair rows where a street address sits in the city column: if the
+    city has digits and the address does not, the two are swapped; if the
+    address is empty, the city text becomes the address and the part after
+    its last comma becomes the city."""
+    city, addr = (city or "").strip(), (addr or "").strip()
+    if city and _has_digit(city):
+        if addr and not _has_digit(addr):
+            return addr, city
+        if not addr:
+            return city.rsplit(",", 1)[-1].strip() if "," in city else "", city
+    return city, addr
+
+
 def make_rec(r):
     core, legal, full = split_name_full(r.get("name", ""))
     year, dates = parse_date(r.get("incorporated", ""))
+    city, addr = fix_city_address(r.get("city", ""), r.get("address_line", ""))
     return Rec(
         rid=r["record_id"],
         name=r.get("name", ""),
@@ -38,8 +57,8 @@ def make_rec(r):
         legal=legal,
         squash=squash(full),
         juris=(r.get("jurisdiction") or "").strip().upper(),
-        city=norm_city(r.get("city", "")),
-        addr=norm_text(r.get("address_line", "")),
+        city=norm_city(city),
+        addr=norm_text(addr),
         year=year,
         dates=dates,
         ref=ref_digits(r.get("registry_ref", "")),
