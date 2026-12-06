@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Submission Results Viewer</title>
+<style>
+:root {
+  --bg: #f7f7f5; --surface: #ffffff; --surface-2: #f0f0ec; --border: #deded8;
+  --text: #1c1c1a; --muted: #67675f; --accent: #2f5fd0;
+  --sup: #1f7a4d; --sup-bg: #e3f3ea; --con: #b2382c; --con-bg: #fbe7e4;
+  --unv: #8a6a12; --unv-bg: #f7efd6; --flag: #7a3fc2; --flag-bg: #f0e8fb;
+  --radius: 10px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151514; --surface: #1e1e1c; --surface-2: #272724; --border: #36362f;
+    --text: #ecece6; --muted: #a3a397; --accent: #86a8ff;
+    --sup: #6fd19d; --sup-bg: #17352a; --con: #ff8f80; --con-bg: #3d1f1b;
+    --unv: #e3c46a; --unv-bg: #352d14; --flag: #c9a3ff; --flag-bg: #2e2340;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+.wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 48px; }
+header h1 { font-size: 22px; margin: 0 0 4px; }
+header p { margin: 0 0 16px; color: var(--muted); }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 20px; overflow-x: auto; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
+  padding: 8px 14px; font: inherit; cursor: pointer; white-space: nowrap; }
+.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.tabs button:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[role="tabpanel"][hidden] { display: none; }
+h2 { font-size: 18px; margin: 28px 0 10px; }
+h2:first-child { margin-top: 0; }
+.grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.grid.two { grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+.card h3 { margin: 0 0 8px; font-size: 16px; }
+.card .label { color: var(--muted); font-size: 13px; }
+.card .value { font-size: 26px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.card .sub { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.card p { margin: 8px 0 0; }
+.kv { display: flex; flex-wrap: wrap; gap: 16px; margin: 6px 0; }
+.kv div { min-width: 90px; }
+.src { color: var(--muted); font-size: 12px; margin-top: 6px; }
+.note { background: var(--surface-2); border-radius: var(--radius); padding: 10px 14px; color: var(--muted); font-size: 14px; }
+.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
+tr:last-child td { border-bottom: 0; }
+td.nw { white-space: nowrap; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+th button { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.b-supported { color: var(--sup); background: var(--sup-bg); }
+.b-contradicted { color: var(--con); background: var(--con-bg); }
+.b-unverifiable { color: var(--unv); background: var(--unv-bg); }
+.b-flag { color: var(--flag); background: var(--flag-bg); }
+tr.claim { cursor: pointer; }
+tr.claim:hover td { background: var(--surface-2); }
+tr.flagged td:first-child { box-shadow: inset 3px 0 0 var(--flag); }
+tr.detail td { background: var(--surface-2); }
+.detail dl { margin: 0; display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; }
+.detail dt { color: var(--muted); }
+.detail dd { margin: 0; overflow-wrap: anywhere; }
+.detail blockquote { margin: 0; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--surface); white-space: pre-wrap; }
+.detail ul { margin: 0; padding-left: 18px; }
+a { color: var(--accent); }
+.filters { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-bottom: 12px; }
+.filters label { display: flex; flex-direction: column; font-size: 13px; color: var(--muted); gap: 3px; }
+.filters input, .filters select { font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; }
+.filters input[type="number"] { width: 80px; }
+.filters input[type="search"] { width: 220px; max-width: 100%; }
+.filters .chk { flex-direction: row; align-items: center; gap: 6px; }
+.count { color: var(--muted); font-size: 13px; margin: 6px 0; }
+.hist { display: flex; align-items: flex-end; gap: 6px; height: 160px; padding: 8px 4px 0; }
+.hist .col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; min-width: 0; }
+.hist .stack { width: 100%; max-width: 46px; display: flex; flex-direction: column-reverse; border-radius: 4px 4px 0 0; overflow: hidden; }
+.hist .seg { width: 100%; }
+.hist .n { font-size: 12px; font-variant-numeric: tabular-nums; margin-bottom: 2px; }
+.hist .x { font-size: 11px; color: var(--muted); margin-top: 4px; white-space: nowrap; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 8px; }
+.legend span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; background: var(--c); vertical-align: -1px; }
+@media (max-width: 560px) {
+  .detail dl { grid-template-columns: 1fr; }
+  .card .value { font-size: 22px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Solvendo Internship 2026: results viewer</h1>
+    <p>Read-only view of the committed outputs. Every number is read from <code>viewer/data.js</code>, which <code>tools/build_viewer.py</code> generates from the submission files.</p>
+  </header>
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" id="tab-overview" aria-controls="p-overview" aria-selected="true">Overview</button>
+    <button role="tab" id="tab-a" aria-controls="p-a" aria-selected="false" tabindex="-1">Problem A</button>
+    <button role="tab" id="tab-b" aria-controls="p-b" aria-selected="false" tabindex="-1">Problem B</button>
+  </nav>
+  <section role="tabpanel" id="p-overview" aria-labelledby="tab-overview"></section>
+  <section role="tabpanel" id="p-a" aria-labelledby="tab-a" hidden></section>
+  <section role="tabpanel" id="p-b" aria-labelledby="tab-b" hidden></section>
+  <noscript><p class="note">This viewer needs JavaScript.</p></noscript>
+</div>
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = window.DATA;
+  if (!D) {
+    var p = document.getElementById("p-overview");
+    p.appendChild(el("p", "note", "data.js did not load. Run: python3 tools/build_viewer.py"));
+    return;
+  }
+  var A = D.problem_a, B = D.problem_b;
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text);
+    return e;
+  }
+  function add(parent) {
+    for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(arguments[i]);
+    return parent;
+  }
+  function f3(x) { return Number(x).toFixed(3); }
+  function f2(x) { return Number(x).toFixed(2); }
+  function ci(a) { return "95% CI [" + f3(a[0]) + ", " + f3(a[1]) + "]"; }
+  function metric(label, value, sub) {
+    return add(el("div", "card"), el("div", "label", label), el("div", "value", value), sub ? el("div", "sub", sub) : null);
+  }
+  function badge(verdict) { return el("span", "badge b-" + verdict, verdict); }
+  function table(headers, rows, numCols) {
+    numCols = numCols || [];
+    var t = el("table"), thead = el("thead"), tr = el("tr");
+    headers.forEach(function (h, i) { tr.appendChild(el("th", numCols.indexOf(i) >= 0 ? "num" : "", h)); });
+    add(t, add(thead, tr));
+    var tb = el("tbody");
+    rows.forEach(function (r) {
+      var row = el("tr");
+      r.forEach(function (c, i) { row.appendChild(el("td", numCols.indexOf(i) >= 0 ? "num" : "", c)); });
+      tb.appendChild(row);
+    });
+    t.appendChild(tb);
+    return add(el("div", "table-wrap"), t);
+  }
+
+  /* ---------- tabs ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  function select(tab) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute("aria-selected", on ? "true" : "false");
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+    });
+    try { history.replaceState(null, "", "#" + tab.id.replace("tab-", "")); } catch (e) {}
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener("click", function () { select(t); });
+    t.addEventListener("keydown", function (e) {
+      var j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : null;
+      if (j === null) return;
+      var n = tabs[(j + tabs.length) % tabs.length];
+      select(n); n.focus(); e.preventDefault();
+    });
+  });
+  var start = document.getElementById("tab-" + (location.hash || "").slice(1));
+  if (start) select(start);
+
+  /* ---------- overview ---------- */
+  (function () {
+    var p = document.getElementById("p-overview");
+    var g = el("div", "grid two");
+    var ca = el("div", "card");
+    add(ca, el("h3", "", "Problem A: The Reconciler"),
+      add(el("div", "kv"),
+        add(el("div"), el("div", "label", "Held-out F1"), el("div", "value", f3(A.heldout.f1))),
+        add(el("div"), el("div", "label", "Precision"), el("div", "value", f3(A.heldout.precision))),
+        add(el("div"), el("div", "label", "Recall"), el("div", "value", f3(A.heldout.recall)))),
+      el("div", "sub", "Claimed for hidden files: P " + A.expected.expected_precision + " · R " +
+        A.expected.expected_recall + " · F1 " + A.expected.expected_f1 + " · run " + A.runtime.seconds + " s"),
+      el("p", "", A.method.charAt(0).toUpperCase() + A.method.slice(1)));
+    var cb = el("div", "card");
+    add(cb, el("h3", "", "Problem B: The Verifier"),
+      add(el("div", "kv"),
+        add(el("div"), el("div", "label", "Expected correct"), el("div", "value", B.expected_correct + " / " + B.rows.length)),
+        add(el("div"), el("div", "label", "Expected Brier"), el("div", "value", f3(B.expected_brier)))),
+      el("div", "sub", B.counts.supported + " supported · " + B.counts.contradicted + " contradicted · " +
+        B.counts.unverifiable + " unverifiable"),
+      el("p", "", B.method));
+    add(p, add(g, ca, cb));
+    add(p, el("p", "src", "Expected-score files: solvendo-problem-a/claims.json and solvendo-problem-b/claims_check.json."));
+  })();
+
+  /* ---------- problem A ---------- */
+  (function () {
+    var p = document.getElementById("p-a");
+    var h = A.heldout;
+    add(p, el("h2", "", "Held-out metrics (2 folds by A id, pooled)"));
+    add(p, add(el("div", "grid"),
+      metric("Precision", f3(h.precision), ci(h.precision_ci)),
+      metric("Recall", f3(h.recall), ci(h.recall_ci)),
+      metric("F1", f3(h.f1), ci(h.f1_ci)),
+      metric("Run time, one core", A.runtime.seconds + " s", A.runtime.image + ", " + A.runtime.flags)));
+    add(p, el("p", "src", "Source: " + A.sources.heldout + "; run time from " + A.sources.runtime + "."));
+
+    add(p, el("h2", "", "Expected on the hidden files vs reference points"));
+    add(p, table(["", "Precision", "Recall", "F1"], [
+      ["Claimed for hidden files (claims.json)", A.expected.expected_precision, A.expected.expected_recall, A.expected.expected_f1],
+      ["Held-out, pooled", f3(h.precision), f3(h.recall), f3(h.f1)],
+      [A.baseline.label, f3(A.baseline.precision), f3(A.baseline.recall), f3(A.baseline.f1)],
+      ["Candidate-generation ceiling", "–", A.blocking_ceiling === null ? "–" : f3(A.blocking_ceiling), "–"]
+    ], [1, 2, 3]));
+
+    add(p, el("h2", "", "How it got here: held-out F1 per step"));
+    add(p, table(["Step", "Held-out F1", "Change"],
+      A.steps.map(function (s) { return [s.step, s.f1_text, s.change.replace(/\*/g, "")]; }), [1]));
+    add(p, el("p", "src", "Source: " + A.sources.steps + "."));
+
+    add(p, el("h2", "", "False positives and false negatives"));
+    if (A.fp_fn) {
+      /* reserved for a committed error artifact */
+    } else {
+      add(p, el("p", "note", A.fp_fn_note));
+    }
+    add(p, el("h2", "", "Output file"));
+    add(p, el("p", "", "matches.csv: " + A.matches.pairs.toLocaleString("en-US") + " pairs, sha256 " + A.matches.sha256));
+  })();
+
+  /* ---------- problem B ---------- */
+  (function () {
+    var p = document.getElementById("p-b");
+    var VERDICTS = ["supported", "contradicted", "unverifiable"];
+    var COLORS = { supported: "var(--sup)", contradicted: "var(--con)", unverifiable: "var(--unv)" };
+
+    add(p, el("h2", "", "Verdicts and expected score"));
+    add(p, add(el("div", "grid"),
+      metric("Supported", B.counts.supported),
+      metric("Contradicted", B.counts.contradicted),
+      metric("Unverifiable", B.counts.unverifiable),
+      metric("Expected correct", B.expected_correct + " / " + B.rows.length, "exact " + B.expected_correct_exact),
+      metric("Expected Brier", f3(B.expected_brier), "exact " + B.expected_brier_exact)));
+    add(p, el("p", "src", "Source: " + B.sources.expected + "."));
+
+    /* histogram: bins of 0.05 from 0.60 */
+    add(p, el("h2", "", "Confidence histogram"));
+    var bins = [];
+    for (var lo = 60; lo < 100; lo += 5) bins.push({ lo: lo / 100, hi: (lo + 5) / 100, n: { supported: 0, contradicted: 0, unverifiable: 0 } });
+    B.rows.forEach(function (r) {
+      var i = Math.min(bins.length - 1, Math.max(0, Math.floor((r.confidence * 100 + 1e-6 - 60) / 5)));
+      bins[i].n[r.verdict]++;
+    });
+    var maxN = Math.max.apply(null, bins.map(function (b) { return VERDICTS.reduce(function (s, v) { return s + b.n[v]; }, 0); })) || 1;
+    var hist = el("div", "hist");
+    hist.setAttribute("role", "img");
+    hist.setAttribute("aria-label", "Confidence histogram: " + bins.map(function (b) {
+      return f2(b.lo) + " to " + f2(b.hi) + ": " + VERDICTS.reduce(function (s, v) { return s + b.n[v]; }, 0);
+    }).join("; "));
+    bins.forEach(function (b) {
+      var total = VERDICTS.reduce(function (s, v) { return s + b.n[v]; }, 0);
+      var col = el("div", "col"), stack = el("div", "stack");
+      stack.style.height = (total / maxN * 120) + "px";
+      VERDICTS.forEach(function (v) {
+        if (!b.n[v]) return;
+        var seg = el("div", "seg");
+        seg.style.height = (b.n[v] / total * 100) + "%";
+        seg.style.background = COLORS[v];
+        seg.title = v + ": " + b.n[v];
+        stack.appendChild(seg);
+      });
+      add(col, el("div", "n", total || ""), stack, el("div", "x", f2(b.lo) + "–" + f2(b.hi)));
+      hist.appendChild(col);
+    });
+    add(p, add(el("div", "card"), hist, (function () {
+      var lg = el("div", "legend");
+      VERDICTS.forEach(function (v) { var s = el("span", "", v); s.style.setProperty("--c", COLORS[v]); lg.appendChild(s); });
+      return lg;
+    })()));
+
+    /* table */
+    add(p, el("h2", "", "Claims"));
+    add(p, el("p", "note", "Rows marked “parties vs signatories” are the claims whose count is the signatory number, or sits next to it: " +
+      B.rows.filter(function (r) { return r.pattern; }).map(function (r) { return r.id; }).join(", ") +
+      ". Click a row to see the quote and the primary source."));
+
+    var fVerdict = el("select"); fVerdict.id = "f-verdict";
+    [["", "All"]].concat(VERDICTS.map(function (v) { return [v, v]; })).forEach(function (o) {
+      var opt = el("option", "", o[1]); opt.value = o[0]; fVerdict.appendChild(opt);
+    });
+    function numInput(id, val) { var i = el("input"); i.type = "number"; i.min = "0"; i.max = "1"; i.step = "0.01"; i.value = val; i.id = id; return i; }
+    var fMin = numInput("f-min", "0"), fMax = numInput("f-max", "1");
+    var fText = el("input"); fText.type = "search"; fText.placeholder = "claim, source, reasoning…"; fText.id = "f-text";
+    var fFlag = el("input"); fFlag.type = "checkbox"; fFlag.id = "f-flag";
+    function lab(text, input, cls) { var l = el("label", cls || ""); l.htmlFor = input.id; if (cls) { add(l, input, el("span", "", text)); } else { add(l, el("span", "", text), input); } return l; }
+    add(p, add(el("div", "filters"), lab("Verdict", fVerdict), lab("Min confidence", fMin), lab("Max confidence", fMax),
+      lab("Search", fText), lab("Parties vs signatories only", fFlag, "chk")));
+    var countLine = el("div", "count");
+    countLine.setAttribute("aria-live", "polite");
+    add(p, countLine);
+
+    var cols = [
+      { key: "id", label: "ID" }, { key: "claim", label: "Claim" }, { key: "as_of", label: "as_of" },
+      { key: "verdict", label: "Verdict" }, { key: "confidence", label: "Confidence", num: true }
+    ];
+    var sort = { key: "id", dir: 1 };
+    var t = el("table"), thead = el("thead"), htr = el("tr"), tbody = el("tbody");
+    cols.forEach(function (c) {
+      var th = el("th", c.num ? "num" : ""), btn = el("button", "", c.label);
+      btn.type = "button";
+      btn.addEventListener("click", function () {
+        sort = { key: c.key, dir: sort.key === c.key ? -sort.dir : 1 };
+        render();
+      });
+      th.appendChild(btn); th.dataset.key = c.key; htr.appendChild(th);
+    });
+    add(t, add(thead, htr), tbody);
+    add(p, add(el("div", "table-wrap"), t));
+
+    var open = {};
+    function detailRow(r) {
+      var tr = el("tr", "detail"), td = el("td");
+      td.colSpan = cols.length;
+      var dl = el("dl", "detail");
+      function item(k, v) { add(dl, el("dt", "", k), v.nodeType ? add(el("dd"), v) : el("dd", "", v)); }
+      item("Stated source", r.stated_source);
+      if (r.subfacts.length) {
+        var ul = el("ul");
+        r.subfacts.forEach(function (s) { ul.appendChild(el("li", "", s)); });
+        item("Sub-facts", ul);
+      }
+      item("Quote", el("blockquote", "", r.quote));
+      var srcDd = el("div");
+      if (r.urls.length) {
+        r.urls.forEach(function (u) {
+          var a = el("a", "", u);
+          a.href = u; a.target = "_blank"; a.rel = "noopener noreferrer";
+          add(srcDd, add(el("div"), a));
+        });
+      }
+      if (r.urls.length !== 1 || r.urls[0] !== r.primary_source.trim()) add(srcDd, el("div", "src", r.primary_source));
+      item("Primary source", srcDd);
+      item("Reasoning", r.reasoning);
+      add(td, dl); tr.appendChild(td);
+      return tr;
+    }
+    function render() {
+      var v = fVerdict.value, lo = parseFloat(fMin.value), hi = parseFloat(fMax.value);
+      if (isNaN(lo)) lo = 0; if (isNaN(hi)) hi = 1;
+      var q = fText.value.trim().toLowerCase();
+      var rows = B.rows.filter(function (r) {
+        if (v && r.verdict !== v) return false;
+        if (r.confidence < lo - 1e-9 || r.confidence > hi + 1e-9) return false;
+        if (fFlag.checked && !r.pattern) return false;
+        if (q) {
+          var hay = [r.id, r.claim, r.stated_source, r.primary_source, r.reasoning, r.quote].join(" ").toLowerCase();
+          if (hay.indexOf(q) < 0) return false;
+        }
+        return true;
+      });
+      rows.sort(function (a, b) {
+        var x = a[sort.key], y = b[sort.key];
+        return (x < y ? -1 : x > y ? 1 : (a.id < b.id ? -1 : 1)) * sort.dir;
+      });
+      Array.prototype.forEach.call(htr.children, function (th) {
+        th.setAttribute("aria-sort", th.dataset.key === sort.key ? (sort.dir > 0 ? "ascending" : "descending") : "none");
+      });
+      tbody.textContent = "";
+      rows.forEach(function (r) {
+        var tr = el("tr", "claim" + (r.pattern ? " flagged" : ""));
+        tr.tabIndex = 0;
+        tr.setAttribute("aria-expanded", open[r.id] ? "true" : "false");
+        var idTd = el("td", "nw", r.id);
+        var claimTd = el("td", "", r.claim);
+        if (r.pattern) { claimTd.appendChild(document.createTextNode(" ")); claimTd.appendChild(el("span", "badge b-flag", "parties vs signatories")); }
+        add(tr, idTd, claimTd, el("td", "nw", r.as_of), add(el("td"), badge(r.verdict)), el("td", "num", f2(r.confidence)));
+        function toggle() { open[r.id] = !open[r.id]; render(); }
+        tr.addEventListener("click", toggle);
+        tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+        tbody.appendChild(tr);
+        if (open[r.id]) tbody.appendChild(detailRow(r));
+      });
+      countLine.textContent = rows.length + " of " + B.rows.length + " claims shown";
+    }
+    [fVerdict, fMin, fMax, fText, fFlag].forEach(function (i) { i.addEventListener("input", render); i.addEventListener("change", render); });
+    render();
+    add(p, el("p", "src", "Source: " + B.sources.rows + "."));
+  })();
+})();
+</script>
+</body>
+</html>

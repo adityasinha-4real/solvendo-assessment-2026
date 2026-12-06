@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Build aditya_sinha.zip from the committed tree (git archive) + prompt_history/raw if present.
-Layout: README.md, CLAUDE.md, PLAN.md, GOAL.md, prompt_history/, solvendo-problem-a/, solvendo-problem-b/.
+Layout: README.md, CLAUDE.md, PLAN.md, GOAL.md, tools/build_viewer.py, prompt_history/, solvendo-problem-a/,
+solvendo-problem-b/, viewer/.
 Unix modes are preserved (run.sh stays 0755)."""
 import io, os, subprocess, sys, tarfile, zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "aditya_sinha.zip")
-KEEP_TOP = ("README.md", "CLAUDE.md", "PLAN.md", "GOAL.md")
-KEEP_DIRS = ("prompt_history/", "solvendo-problem-a/", "solvendo-problem-b/")
+KEEP_TOP = ("README.md", "CLAUDE.md", "PLAN.md", "GOAL.md", "tools/build_viewer.py")
+KEEP_DIRS = ("prompt_history/", "solvendo-problem-a/", "solvendo-problem-b/", "viewer/")
 
 tar = subprocess.run(["git", "-C", ROOT, "archive", "--format=tar", "HEAD"], capture_output=True, check=True).stdout
 n = 0
