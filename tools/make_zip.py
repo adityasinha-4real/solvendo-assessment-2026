@@ -20,6 +20,7 @@ with zipfile.ZipFile(OUT, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
             zi = zipfile.ZipInfo(m.name, date_time=(2026, 12, 5, 12, 0, 0))
             zi.external_attr = (0o100000 | (m.mode & 0o777)) << 16
             zi.compress_type = zipfile.ZIP_DEFLATED
+            zi.create_system = 3                # Unix; otherwise unzip ignores the mode on Windows-built zips
             z.writestr(zi, t.extractfile(m).read()); n += 1
     raw = os.path.join(ROOT, "prompt_history", "raw")
     if os.path.isdir(raw):                      # transcripts may be untracked; include as-is
