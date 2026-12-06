@@ -7,6 +7,7 @@ if a README number disagrees with the JSON it describes.
 
     python3 tools/build_viewer.py
 """
+import csv
 import hashlib
 import importlib.util
 import json
@@ -67,6 +68,42 @@ def unbold(s):
 
 
 # ---------------------------------------------------------------- Problem A
+ERR = os.path.join(ROOT, "viewer", "heldout_errors")
+ERR_COLS = ["a_record_id", "a_name", "a_jurisdiction", "a_city", "a_incorporated",
+            "b_record_id", "b_name", "b_jurisdiction", "b_city", "b_incorporated"]
+
+
+def heldout_errors(heldout):
+    """Recompute held-out P/R/F1 from the committed predictions and check them against the claim."""
+    key, key_a = set(), set()
+    with open(os.path.join(A, "sample_key.csv"), encoding="utf-8", newline="") as f:
+        for r in csv.DictReader(f):
+            a, b = r["a_record_id"].strip(), (r["b_record_id"] or "").strip()
+            key_a.add(a)
+            if b:
+                key.add((a, b))
+    with open(os.path.join(ERR, "heldout_pairs.csv"), encoding="utf-8", newline="") as f:
+        pred = {(r[0].strip(), r[1].strip()) for r in csv.reader(f) if r and r[0].strip() in key_a}
+    tp, fp, fn = len(pred & key), len(pred - key), len(key - pred)
+    p, r = tp / (tp + fp), tp / (tp + fn)
+    f1 = 2 * p * r / (p + r)
+    got = [round(p, 3), round(r, 3), round(f1, 3)]
+    if got != [heldout["precision"], heldout["recall"], heldout["f1"]]:
+        fail(f"viewer/heldout_errors/heldout_pairs.csv scores {got}, claims.json says {heldout}")
+
+    def rows(name, n):
+        with open(os.path.join(ERR, name), encoding="utf-8", newline="") as f:
+            out = [{k: r.get(k, "") for k in ERR_COLS} for r in csv.DictReader(f)]
+        if len(out) != n:
+            fail(f"{name} has {len(out)} rows, recomputed count is {n}")
+        return out
+
+    return {"tp": tp, "fp": fp, "fn": fn, "precision": p, "recall": r, "f1": f1,
+            "columns": ERR_COLS,
+            "false_positives": rows("false_positives.csv", fp),
+            "false_negatives": rows("false_negatives.csv", fn)}
+
+
 def build_a():
     claims = load_json(os.path.join(A, "claims.json"))
     how = claims["how_you_measured"]
@@ -140,11 +177,7 @@ def build_a():
         "steps": steps,
         "method": approach[1].strip() if approach else "",
         "matches": {"pairs": n_pairs, "sha256": hashlib.sha256(mbytes).hexdigest()},
-        "fp_fn": None,
-        "fp_fn_note": ("Not shown. The held-out false-positive / false-negative dumps are written to "
-                       "solvendo-problem-a/eval/errors/, which is gitignored, so there is no committed "
-                       "artifact to read. Regenerate them with: python3 eval/train.py, then "
-                       "python3 eval/evaluate.py <file> (see solvendo-problem-a/README.md)."),
+        "fp_fn": heldout_errors(heldout),
         "sources": {
             "expected": "solvendo-problem-a/claims.json: expected_precision / expected_recall / expected_f1",
             "heldout": "solvendo-problem-a/claims.json: how_you_measured (cross-checked with both READMEs)",
@@ -153,6 +186,9 @@ def build_a():
             "runtime": "README.md: Problem A, Run time",
             "steps": "solvendo-problem-a/README.md: How it got here",
             "matches": "solvendo-problem-a/matches.csv (row count, sha256)",
+            "fp_fn": ("viewer/heldout_errors/: held-out predictions (heldout_pairs.csv, copied from the eval/train.py "
+                      "run that wrote the shipped weights) and the FP/FN dumps from eval/evaluate.py --dump; "
+                      "P/R/F1 recomputed here against sample_key.csv"),
         },
     }
 

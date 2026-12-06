@@ -54,6 +54,9 @@ th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--bor
 th { background: var(--surface-2); font-weight: 600; white-space: nowrap; }
 tr:last-child td { border-bottom: 0; }
 td.nw { white-space: nowrap; }
+h3 { font-size: 15px; margin: 16px 0 8px; }
+details { margin-top: 16px; }
+details summary { cursor: pointer; font-weight: 600; margin-bottom: 8px; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 th button { background: none; border: 0; font: inherit; color: inherit; cursor: pointer; padding: 0; }
 .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
@@ -227,11 +230,26 @@ a { color: var(--accent); }
     add(p, el("p", "src", "Source: " + A.sources.steps + "."));
 
     add(p, el("h2", "", "False positives and false negatives"));
-    if (A.fp_fn) {
-      /* reserved for a committed error artifact */
-    } else {
-      add(p, el("p", "note", A.fp_fn_note));
+    var E = A.fp_fn;
+    add(p, el("p", "", "Held-out predictions scored against sample_key.csv: " + E.tp + " true positives, " +
+      E.fp + " false positives, " + E.fn + " false negatives (P " + f3(E.precision) + ", R " + f3(E.recall) +
+      ", F1 " + f3(E.f1) + "). Each fold is scored by a model trained on the other fold."));
+    function place(r, side) {
+      return [r[side + "_jurisdiction"], r[side + "_city"]].filter(Boolean).join(" · ") || "–";
     }
+    function errTable(list) {
+      return table(["A id", "A name", "A jurisdiction · city", "A incorporated", "B id", "B name", "B jurisdiction · city", "B incorporated"],
+        list.map(function (r) {
+          return [r.a_record_id, r.a_name || "–", place(r, "a"), r.a_incorporated || "–",
+            r.b_record_id, r.b_name || "–", place(r, "b"), r.b_incorporated || "–"];
+        }));
+    }
+    add(p, el("h3", "", "False positives (" + E.fp + "): pairs output that are not in the key"));
+    add(p, errTable(E.false_positives));
+    var det = el("details");
+    add(det, el("summary", "", "False negatives (" + E.fn + "): key pairs that were missed. Click to show"), errTable(E.false_negatives));
+    add(p, det);
+    add(p, el("p", "src", "Source: " + A.sources.fp_fn + "."));
     add(p, el("h2", "", "Output file"));
     add(p, el("p", "", "matches.csv: " + A.matches.pairs.toLocaleString("en-US") + " pairs, sha256 " + A.matches.sha256));
   })();
